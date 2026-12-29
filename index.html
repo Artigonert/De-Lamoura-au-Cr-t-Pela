@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SURVIE EN MONTAGNE</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-app: #090d16;
+      --border-metal: #2a364b;
+    }
+
+    html, body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-app);
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+
+    /* Plaque style Terraforming Mars */
+    .tm-plate {
+      background: linear-gradient(160deg, #172030 0%, #0f1520 100%);
+      border: 1px solid #334155;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Échelles tactiles compactes : tiennent dans la largeur téléphone sans débordement */
+    .scale-strip {
+      position: relative;
+      overflow: hidden;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: #0c121d;
+    }
+
+    .scale-bg-png {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      opacity: 0.35;
+      pointer-events: none;
+    }
+
+    .scale-grid {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      gap: 2px;
+      padding: 10px 6px 6px 6px;
+      align-items: end;
+    }
+
+    .tactile-cell {
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.14s ease, filter 0.14s ease;
+      touch-action: manipulation;
+      min-width: 0;
+      height: 34px;
+      border-radius: 6px;
+      font-weight: 800;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+
+    .tactile-cell.is-lifted {
+      transform: translateY(-5px);
+      box-shadow: 0 7px 14px rgba(0, 0, 0, 0.65), 0 0 0 2px #ffffff;
+      filter: brightness(1.12);
+      z-index: 3;
+    }
+
+    /* Case ressource avec PNG de fond à 50% d'opacité */
+    .res-tile {
+      position: relative;
+      overflow: hidden;
+      background-color: #0b111c;
+    }
+
+    .res-tile-bg {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      opacity: 0.5;
+      pointer-events: none;
+    }
+
+    .res-tile-content {
+      position: relative;
+      z-index: 2;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Toast / Message box (jamais d'alert) -->
+  <div id="toast-box" class="fixed bottom-4 right-4 z-50 hidden max-w-sm rounded-xl bg-slate-900 border border-amber-400/60 px-4 py-3 text-sm text-amber-100 shadow-2xl"></div>
+
+  <!-- Conteneur principal des vues -->
+  <main id="app-root" class="flex-1 w-full"></main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. CONSTANTES, PNG PERSISTANTS & ÉTAT DE JEU
+    // =========================================================================
+    const STORAGE_KEY = 'survie_montagne_mp_v2';
+    const DEVICE_KEY = 'survie_montagne_device_v2';
+    const FIREBASE_CFG_KEY = 'survie_montagne_firebase_cfg_v1';
+    const PNG_PERSIST_KEY = 'survie_montagne_png_assets_v2';
+
+    const PLAYERS_META = [
+      { id: 'j1', defaultLabel: 'Joueur 1', colorName: 'Rouge', hex: '#ef4444', bar: 'from-rose-600 to-rose-500', linkClass: 'text-rose-400 hover:text-rose-300' },
+      { id: 'j2', defaultLabel: 'Joueur 2', colorName: 'Vert', hex: '#22c55e', bar: 'from-emerald-600 to-emerald-500', linkClass: 'text-emerald-400 hover:text-emerald-300' },
+      { id: 'j3', defaultLabel: 'Joueur 3', colorName: 'Bleu', hex: '#3b82f6', bar: 'from-blue-600 to-blue-500', linkClass: 'text-blue-400 hover:text-blue-300' },
+      { id: 'j4', defaultLabel: 'Joueur 4', colorName: 'Jaune', hex: '#eab308', bar: 'from-amber-400 to-yellow-500', linkClass: 'text-amber-300 hover:text-amber-200' }
+    ];
+
+    // Ordre strict demandé (AUCUNE case objet)
+    const RESOURCE_SLOTS = [
+      { key: 'eau', label: 'Eau', defaultPng: './assets/png/eau.png' },
+      { key: 'nourriture', label: 'Nourriture', defaultPng: './assets/png/nourriture.png' },
+      { key: 'herbe', label: 'Herbe', defaultPng: './assets/png/herbe.png' },
+      { key: 'neige', label: 'Neige', defaultPng: './assets/png/neige.png' },
+      { key: 'fruits', label: 'Fruits', defaultPng: './assets/png/fruits.png' },
+      { key: 'pierres', label: 'Pierres', defaultPng: './assets/png/pierres.png' },
+      { key: 'bois', label: 'Bois', defaultPng: './assets/png/bois.png' },
+      { key: 'laine', label: 'Laine', defaultPng: './assets/png/laine.png' },
+      { key: 'metal', label: 'Métal', defaultPng: './assets/png/metal.png' },
+      { key: 'the', label: 'Thé', defaultPng: './assets/png/the.png' }
+    ];
+
+    const SCALE_META = [
+      { key: 'confort', label: 'Confort', defaultPng: './assets/png/echelle-confort.png' },
+      { key: 'energie', label: 'Énergie', defaultPng: './assets/png/echelle-energie.png' },
+      { key: 'satiete', label: 'Satiété', defaultPng: './assets/png/echelle-satiete.png' }
+    ];
+
+    function createDefaultPngAssets() {
+      const assets = {
+        scales: {},
+        resources: {}
+      };
+      SCALE_META.forEach((s) => {
+        assets.scales[s.key] = s.defaultPng;
+      });
+      RESOURCE_SLOTS.forEach((r) => {
+        assets.resources[r.key] = r.defaultPng;
+      });
+      return assets;
+    }
+
+    function loadPngAssets() {
+      const fallback = createDefaultPngAssets();
+      try {
+        const raw = localStorage.getItem(PNG_PERSIST_KEY);
+        if (!raw) return fallback;
+        const parsed = JSON.parse(raw);
+        return {
+          scales: { ...fallback.scales, ...(parsed.scales || {}) },
+          resources: { ...fallback.resources, ...(parsed.resources || {}) }
+        };
+      } catch {
+        return fallback;
+      }
+    }
+
+    function savePngAssets(assets) {
+      try {
+        localStorage.setItem(PNG_PERSIST_KEY, JSON.stringify(assets));
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function createDefaultGameState(sessionId = 1, pngAssets = null) {
+      const players = {};
+      PLAYERS_META.forEach((p) => {
+        const inv = {};
+        RESOURCE_SLOTS.forEach((s) => {
+          if (s.key === 'eau') inv[s.key] = 4;
+          else if (s.key === 'nourriture') inv[s.key] = 2;
+          else inv[s.key] = 0;
+        });
+        players[p.id] = {
+          name: '',
+          confort: 3,  // départ relevé : 3 (échelle 5 -> 1)
+          energie: 10, // départ relevé : 10 (échelle 10 -> 0)
+          satiete: 5,  // départ relevé : 5 (échelle 10 -> 1)
+          sacBonus: false,
+          inv
+        };
+      });
+
+      return {
+        gameSessionId: sessionId,
+        updatedAt: Date.now(),
+        pngAssets: pngAssets || loadPngAssets(),
+        players
+      };
+    }
+
+    function loadDeviceSession() {
+      try {
+        return JSON.parse(localStorage.getItem(DEVICE_KEY) || '{}');
+      } catch {
+        return {};
+      }
+    }
+
+    function saveDeviceSession(data) {
+      try {
+        localStorage.setItem(DEVICE_KEY, JSON.stringify(data));
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function loadLocalGame() {
+      const persistedPngs = loadPngAssets();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultGameState(1, persistedPngs);
+        const parsed = JSON.parse(raw);
+        const mergedPngs = {
+          scales: { ...persistedPngs.scales, ...(parsed.pngAssets?.scales || {}) },
+          resources: { ...persistedPngs.resources, ...(parsed.pngAssets?.resources || {}) }
+        };
+        savePngAssets(mergedPngs);
+        return {
+          ...createDefaultGameState(1, mergedPngs),
+          ...parsed,
+          pngAssets: mergedPngs
+        };
+      } catch {
+        return createDefaultGameState(1, persistedPngs);
+      }
+    }
+
+    function saveLocalGame(game) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(game));
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    let gameState = loadLocalGame();
+    let deviceSession = loadDeviceSession();
+    let activeTab = 'fiche';
+    let fbPanelOpen = false;
+    let db = null;
+    let firestoreReady = false;
+    let unsubscribeGame = null;
+    const GAME_DOC_PATH = ['artifacts', 'survie-en-montagne', 'public', 'data', 'game_state'];
+
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      if (!box) return;
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => box.classList.add('hidden'), 3200);
+    }
+
+    // =========================================================================
+    // 2. SYNCHRONISATION FIRESTORE + FALLBACK LOCALSTORAGE
+    // =========================================================================
+    async function initFirebaseIfConfigured() {
+      let cfg = null;
+      try {
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+          cfg = JSON.parse(__firebase_config);
+        } else {
+          const saved = localStorage.getItem(FIREBASE_CFG_KEY);
+          if (saved) cfg = JSON.parse(saved);
+        }
+      } catch {
+        cfg = null;
+      }
+
+      if (!cfg || !cfg.apiKey || !cfg.projectId) {
+        firestoreReady = false;
+        return;
+      }
+
+      try {
+        const app = initializeApp(cfg);
+        const auth = getAuth(app);
+        await signInAnonymously(auth);
+        onAuthStateChanged(auth, (user) => {
+          if (!user) return;
+          db = getFirestore(app);
+          firestoreReady = true;
+          const ref = doc(db, GAME_DOC_PATH[0], GAME_DOC_PATH[1], GAME_DOC_PATH[2], GAME_DOC_PATH[3], GAME_DOC_PATH[4]);
+          if (unsubscribeGame) unsubscribeGame();
+          unsubscribeGame = onSnapshot(
+            ref,
+            (snap) => {
+              if (!snap.exists()) return;
+              const remote = snap.data();
+              const prevSession = gameState.gameSessionId;
+              const currentPngs = loadPngAssets();
+              const mergedPngs = {
+                scales: { ...currentPngs.scales, ...(remote.pngAssets?.scales || {}) },
+                resources: { ...currentPngs.resources, ...(remote.pngAssets?.resources || {}) }
+              };
+              savePngAssets(mergedPngs);
+              gameState = {
+                ...createDefaultGameState(remote.gameSessionId || 1, mergedPngs),
+                ...remote,
+                pngAssets: mergedPngs
+              };
+              saveLocalGame(gameState);
+              handleSessionResetRedirect(prevSession, gameState.gameSessionId);
+              renderRoute();
+            },
+            (err) => {
+              console.warn('Firestore snapshot fallback localStorage:', err);
+            }
+          );
+        });
+      } catch (e) {
+        console.warn('Firebase non actif, fallback localStorage:', e);
+        firestoreReady = false;
+      }
+    }
+
+    function handleSessionResetRedirect(prevSession, nextSession) {
+      if (prevSession && nextSession && nextSession !== prevSession) {
+        deviceSession = { sessionId: nextSession, playerId: null };
+        saveDeviceSession(deviceSession);
+        const route = (window.location.hash || '#index').replace(/^#/, '');
+        if (['j1', 'j2', 'j3', 'j4'].includes(route)) {
+          window.location.hash = '#index';
+        }
+        showToast('Partie réinitialisée : retour à la page de garde (PNG conservés).');
+      }
+    }
+
+    async function persistGameState() {
+      gameState.updatedAt = Date.now();
+      savePngAssets(gameState.pngAssets);
+      saveLocalGame(gameState);
+      if (firestoreReady && db) {
+        try {
+          const ref = doc(db, GAME_DOC_PATH[0], GAME_DOC_PATH[1], GAME_DOC_PATH[2], GAME_DOC_PATH[3], GAME_DOC_PATH[4]);
+          await setDoc(ref, gameState, { merge: true });
+        } catch (e) {
+          console.error('Erreur sync Firestore:', e);
+        }
+      }
+    }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEY && e.newValue) {
+        const prevSession = gameState.gameSessionId;
+        gameState = loadLocalGame();
+        handleSessionResetRedirect(prevSession, gameState.gameSessionId);
+        renderRoute();
+      }
+    });
+
+    // =========================================================================
+    // 3. CALCUL DU POIDS & RENDU DES ÉCHELLES INVERSÉES
+    // =========================================================================
+    function computeTotalWeight(player) {
+      return RESOURCE_SLOTS.reduce((sum, slot) => sum + (Number(player.inv?.[slot.key]) || 0), 0);
+    }
+
+    function gradientColor10to1(val) {
+      const stops = {
+        10: '#16a34a', 9: '#22c55e', 8: '#4ade80', 7: '#84cc16', 6: '#a3e635',
+        5: '#facc15', 4: '#fb923c', 3: '#f97316', 2: '#ef4444', 1: '#b91c1c', 0: '#09090b'
+      };
+      return stops[val] ?? '#334155';
+    }
+
+    function renderInvertedScale(playerId, field, valuesDesc, currentVal, label) {
+      const pngUrl = gameState.pngAssets?.scales?.[field] || '';
+      const cols = valuesDesc.length;
+      return `
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-xs text-slate-300 px-0.5">
+            <span class="font-bold">${label}</span>
+            <span class="font-black text-amber-300">${currentVal}</span>
+          </div>
+          <div class="scale-strip">
+            ${pngUrl ? `<div class="scale-bg-png" style="background-image:url('${pngUrl.replace(/'/g, '')}')"></div>` : ''}
+            <div class="scale-grid" style="grid-template-columns: repeat(${cols}, minmax(0, 1fr));">
+              ${valuesDesc.map((v) => {
+                const lifted = v === currentVal ? 'is-lifted' : '';
+                const bg = field === 'confort' ? '#f43f5e' : gradientColor10to1(v);
+                const textDark = (field !== 'confort' && v >= 6 && v <= 8) ? 'text-slate-950' : 'text-white';
+                const borderZero = v === 0 ? 'border border-slate-500' : '';
+                return `
+                  <button
+                    type="button"
+                    data-scale-player="${playerId}"
+                    data-scale-field="${field}"
+                    data-scale-val="${v}"
+                    class="tactile-cell ${lifted} ${textDark} ${borderZero} cursor-pointer"
+                    style="background:${bg}"
+                  >${v}</button>`;
+              }).join('')}
+            </div>
+          </div>
+        </div>`;
+    }
+
+    // =========================================================================
+    // 4. VUES (SANS MENU SUPÉRIEUR APRÈS LA PAGE DE GARDE)
+    // =========================================================================
+    function playerLinkLabel(pid) {
+      const meta = PLAYERS_META.find((p) => p.id === pid);
+      const custom = (gameState.players[pid]?.name || '').trim();
+      return custom || meta.defaultLabel;
+    }
+
+    function renderIndex() {
+      return `
+        <section class="min-h-screen bg-black text-white flex flex-col items-center justify-center px-6 py-12">
+          <div class="w-full max-w-md space-y-8">
+            <h1 class="text-3xl sm:text-4xl font-black tracking-widest text-white text-center">SURVIE EN MONTAGNE</h1>
+            <ul class="list-disc list-inside space-y-3 text-lg font-semibold">
+              <li><a href="#regles" class="text-white hover:text-amber-300 underline decoration-slate-700">Règles</a></li>
+              <li><a href="#j1" class="${PLAYERS_META[0].linkClass} underline decoration-slate-700">${playerLinkLabel('j1')}</a></li>
+              <li><a href="#j2" class="${PLAYERS_META[1].linkClass} underline decoration-slate-700">${playerLinkLabel('j2')}</a></li>
+              <li><a href="#j3" class="${PLAYERS_META[2].linkClass} underline decoration-slate-700">${playerLinkLabel('j3')}</a></li>
+              <li><a href="#j4" class="${PLAYERS_META[3].linkClass} underline decoration-slate-700">${playerLinkLabel('j4')}</a></li>
+              <li><a href="#gm" class="text-purple-300 hover:text-purple-200 underline decoration-slate-700">Game Master</a></li>
+            </ul>
+
+            <div class="pt-6 border-t border-slate-900">
+              <button id="btn-toggle-fb" type="button" class="text-xs text-slate-400 hover:text-white underline cursor-pointer">
+                ${firestoreReady ? 'Multi-joueur actif (Firestore)' : 'Config GitHub / Firebase (optionnel)'}
+              </button>
+              <div id="fb-panel" class="${fbPanelOpen ? '' : 'hidden'} mt-3 space-y-2 rounded-xl bg-slate-950 border border-slate-800 p-3 text-xs">
+                <p class="text-slate-400">Collez votre config Firebase JSON pour la synchro en ligne (sinon localStorage actif) :</p>
+                <textarea id="fb-cfg-input" rows="4" class="w-full rounded-lg bg-slate-900 border border-slate-700 p-2 text-slate-100 font-mono" placeholder='{"apiKey":"...","projectId":"..."}'>${localStorage.getItem(FIREBASE_CFG_KEY) || ''}</textarea>
+                <button id="btn-save-fb" type="button" class="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-bold cursor-pointer">Enregistrer & connecter</button>
+              </div>
+            </div>
+          </div>
+        </section>`;
+    }
+
+    function renderReglesChapters() {
+      return `
+        <div class="space-y-4">
+          <article class="tm-plate rounded-2xl p-5 space-y-1.5">
+            <h3 class="text-lg font-bold text-amber-300">1) Objectif</h3>
+            <p class="text-sm text-slate-300">Jeu collaboratif à 4 joueurs : atteindre le sommet (case 30) avant la fin du 30e tour tout en maintenant les échelles de survie.</p>
+          </article>
+          <article class="tm-plate rounded-2xl p-5 space-y-1.5">
+            <h3 class="text-lg font-bold text-amber-300">2) Mise en place</h3>
+            <p class="text-sm text-slate-300">Départ relevé : Confort 3, Énergie 10, Satiété 5. Dotation : 4 eau et 2 nourriture. Capacité : 10 ressources (16 avec Sac).</p>
+          </article>
+          <article class="tm-plate rounded-2xl p-5 space-y-1.5">
+            <h3 class="text-lg font-bold text-amber-300">3) Déroulement d’un tour (4 phases)</h3>
+            <p class="text-sm text-slate-300">Phase 1 Récolte • Phase 2 Craft & Troc (valeur égale sur la même case, Thé = 2) • Phase 3 Déplacements (Luge avant/arrière, refuges 12 & 24 une fois/partie, défis A - B + C &gt; 10) • Phase 4 Maintenance.</p>
+          </article>
+          <article class="tm-plate rounded-2xl p-5 space-y-1.5">
+            <h3 class="text-lg font-bold text-amber-300">4) La recherche de ressource et l’altitude</h3>
+            <p class="text-sm text-slate-300">Vallée (bois 2, herbe 2, neige 1, fruits 3, laine 2, pierre 1) • Alpages (bois 2, pierre 2, neige 2, herbe 1, laine 3) • Sommets (neige 3, pierre 2).</p>
+          </article>
+          <article class="tm-plate rounded-2xl p-5 space-y-1.5">
+            <h3 class="text-lg font-bold text-amber-300">5) Le craft et les recettes</h3>
+            <p class="text-sm text-slate-300">Sac (1 bois + 1 herbe), Thé (1 eau + 1 herbe, max 1/tour), Nourriture (2 herbes → 1 ou 1 fruit + 1 herbe → 2), Gourde, Bâton, Luge, Tente (max 1), Réchaud (max 1), Duvet, Skis.</p>
+          </article>
+          <article class="tm-plate rounded-2xl p-5 space-y-1.5">
+            <h3 class="text-lg font-bold text-amber-300">6) La fin de la partie</h3>
+            <p class="text-sm text-slate-300">Victoire collective dès que les 4 joueurs atteignent la case 30 ; défaite à l’issue du 30e tour si l’objectif n’est pas rempli.</p>
+          </article>
+        </div>`;
+    }
+
+    function renderPlayerSheet(pid, isGmView = false) {
+      const meta = PLAYERS_META.find((p) => p.id === pid);
+      const p = gameState.players[pid];
+
+      const needsName = !isGmView && (!p.name || deviceSession.sessionId !== gameState.gameSessionId || (deviceSession.playerId && deviceSession.playerId !== pid));
+      if (needsName && !p.name) {
+        return `
+          <div class="tm-plate rounded-2xl p-6 max-w-md mx-auto space-y-4">
+            <div class="h-2 rounded-full bg-gradient-to-r ${meta.bar}"></div>
+            <h2 class="text-xl font-extrabold text-white">${meta.defaultLabel} — Couleur ${meta.colorName}</h2>
+            <p class="text-sm text-slate-300">Entrez votre prénom pour associer votre fiche à cette session :</p>
+            <input id="input-player-name" type="text" maxlength="24" placeholder="Votre prénom" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-white" />
+            <button id="btn-save-player-name" data-pid="${pid}" type="button" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold cursor-pointer">
+              Valider mon prénom
+            </button>
+          </div>`;
+      }
+
+      const weight = computeTotalWeight(p);
+      const cap = p.sacBonus ? 16 : 10;
+
+      const tilesHtml = RESOURCE_SLOTS.map((slot) => {
+        const val = p.inv?.[slot.key] ?? 0;
+        const bgUrl = gameState.pngAssets?.resources?.[slot.key] || slot.defaultPng;
+        return `
+          <div class="res-tile rounded-2xl border border-slate-700 min-h-[112px] flex flex-col justify-between p-2.5">
+            <div class="res-tile-bg" style="background-image:url('${bgUrl.replace(/'/g, '')}')"></div>
+            <div class="res-tile-content flex items-center justify-between text-xs font-bold text-white drop-shadow">
+              <span>${slot.label}</span>
+            </div>
+            <div class="res-tile-content flex items-center justify-between gap-2 my-auto pt-2">
+              <button type="button" data-res-pid="${pid}" data-res-key="${slot.key}" data-delta="-1" class="w-9 h-9 rounded-xl bg-slate-950/85 hover:bg-rose-600 border border-slate-600 text-white font-black text-lg cursor-pointer">-</button>
+              <span class="text-2xl font-black text-white drop-shadow">${val}</span>
+              <button type="button" data-res-pid="${pid}" data-res-key="${slot.key}" data-delta="1" class="w-9 h-9 rounded-xl bg-slate-950/85 hover:bg-emerald-600 border border-slate-600 text-white font-black text-lg cursor-pointer">+</button>
+            </div>
+          </div>`;
+      }).join('');
+
+      return `
+        <div class="tm-plate rounded-2xl overflow-hidden space-y-5">
+          <div class="h-3 w-full bg-gradient-to-r ${meta.bar}"></div>
+          <div class="px-4 sm:px-5 pt-1 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-2xl font-black text-white">${p.name || meta.defaultLabel}</h2>
+              <p class="text-xs text-slate-400">${meta.defaultLabel} • Couleur ${meta.colorName} • Session #${gameState.gameSessionId}</p>
+            </div>
+          </div>
+
+          <!-- Échelles inversées (plus haute valeur à gauche) -->
+          <div class="px-4 sm:px-5 space-y-3.5">
+            ${renderInvertedScale(pid, 'confort', [5, 4, 3, 2, 1], p.confort, 'Confort (5 → 1)')}
+            ${renderInvertedScale(pid, 'energie', [10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], p.energie, 'Énergie (10 → 0)')}
+            ${renderInvertedScale(pid, 'satiete', [10, 9, 8, 7, 6, 5, 4, 3, 2, 1], p.satiete, 'Satiété (10 → 1)')}
+          </div>
+
+          <!-- Case Poids entre les échelles et les ressources -->
+          <div class="px-4 sm:px-5">
+            <div class="rounded-2xl border ${weight > cap ? 'border-rose-500 bg-rose-950/35' : 'border-amber-400/50 bg-slate-950/75'} px-4 py-3 flex items-center justify-between">
+              <div>
+                <div class="text-xs uppercase tracking-wider text-slate-400 font-bold">Poids total</div>
+                <div class="text-xs text-slate-400">Somme des ressources / consommables (limite ${cap})</div>
+              </div>
+              <div class="text-2xl font-black ${weight > cap ? 'text-rose-400' : 'text-amber-300'}">${weight} / ${cap}</div>
+            </div>
+          </div>
+
+          <!-- Cases ressources uniquement (aucun objet) -->
+          <div class="px-4 sm:px-5 pb-5">
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+              ${tilesHtml}
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderPlayerView(pid) {
+      if (activeTab !== 'regles' && activeTab !== 'fiche') activeTab = 'fiche';
+      return `
+        <section class="max-w-5xl mx-auto px-3 sm:px-4 py-4 space-y-4">
+          <div class="flex gap-2">
+            <button type="button" data-tab="fiche" class="gm-tab px-4 py-2 rounded-xl text-sm font-bold cursor-pointer ${activeTab === 'fiche' ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-200'}">Fiche personnelle</button>
+            <button type="button" data-tab="regles" class="gm-tab px-4 py-2 rounded-xl text-sm font-bold cursor-pointer ${activeTab === 'regles' ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-200'}">Règles</button>
+          </div>
+          ${activeTab === 'regles' ? renderReglesChapters() : renderPlayerSheet(pid, false)}
+        </section>`;
+    }
+
+    function renderGameMasterView() {
+      const tabs = [
+        { id: 'regles', label: 'Règles' },
+        { id: 'j1', label: playerLinkLabel('j1') },
+        { id: 'j2', label: playerLinkLabel('j2') },
+        { id: 'j3', label: playerLinkLabel('j3') },
+        { id: 'j4', label: playerLinkLabel('j4') },
+        { id: 'params', label: 'Paramètres' }
+      ];
+      if (!tabs.some((t) => t.id === activeTab)) activeTab = 'regles';
+
+      let body = '';
+      if (activeTab === 'regles') {
+        body = renderReglesChapters();
+      } else if (['j1', 'j2', 'j3', 'j4'].includes(activeTab)) {
+        body = renderPlayerSheet(activeTab, true);
+      } else {
+        body = `
+          <div class="tm-plate rounded-2xl p-5 space-y-6">
+            <div class="space-y-3">
+              <h3 class="text-lg font-bold text-amber-300">Prénoms & capacité Sac (10 / 16)</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                ${PLAYERS_META.map((m) => `
+                  <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3 space-y-2">
+                    <label class="text-xs text-slate-300 block space-y-1">
+                      <span>${m.defaultLabel} (${m.colorName})</span>
+                      <input type="text" data-gm-name="${m.id}" value="${gameState.players[m.id]?.name || ''}" placeholder="${m.defaultLabel}" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white" />
+                    </label>
+                    <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                      <input type="checkbox" data-gm-sac="${m.id}" ${gameState.players[m.id]?.sacBonus ? 'checked' : ''} class="rounded" />
+                      <span>Sac actif (limite 16)</span>
+                    </label>
+                  </div>`).join('')}
+              </div>
+              <button id="btn-gm-save-names" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-sm font-bold cursor-pointer">Enregistrer les prénoms</button>
+            </div>
+
+            <div class="space-y-3 border-t border-slate-800 pt-5">
+              <h3 class="text-lg font-bold text-amber-300">PNG des échelles (conservés au redémarrage)</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                ${SCALE_META.map((s) => `
+                  <label class="text-xs text-slate-300 space-y-1">
+                    <span>${s.label}</span>
+                    <input type="text" data-scale-png="${s.key}" value="${gameState.pngAssets?.scales?.[s.key] || s.defaultPng}" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white font-mono" />
+                  </label>`).join('')}
+              </div>
+
+              <h3 class="text-lg font-bold text-amber-300 pt-2">PNG des cases ressources — opacité 50% (conservés au redémarrage)</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                ${RESOURCE_SLOTS.map((r) => `
+                  <label class="text-xs text-slate-300 space-y-1">
+                    <span>${r.label}</span>
+                    <input type="text" data-res-png="${r.key}" value="${gameState.pngAssets?.resources?.[r.key] || r.defaultPng}" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white font-mono" />
+                  </label>`).join('')}
+              </div>
+              <button id="btn-gm-save-pngs" type="button" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-sm font-bold cursor-pointer">Enregistrer tous les PNG</button>
+            </div>
+
+            <div class="border-t border-slate-800 pt-5 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="text-lg font-bold text-amber-300">Export GitHub (structure dossier)</h3>
+                <p class="text-xs text-slate-400">Télécharge un manifeste prêt pour importer <code>index.html</code> + <code>assets/png/</code> sur GitHub.</p>
+              </div>
+              <button id="btn-gm-export-github" type="button" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm cursor-pointer">
+                Télécharger manifeste GitHub
+              </button>
+            </div>
+
+            <div class="border-t border-slate-800 pt-5 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="text-lg font-bold text-rose-400">Recommencer la partie</h3>
+                <p class="text-xs text-slate-400">Réinitialise prénoms, échelles et ressources, renvoie les joueurs connectés sur la page de garde, mais <strong>conserve tous les PNG</strong>.</p>
+              </div>
+              <button id="btn-gm-restart" type="button" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-sm cursor-pointer">
+                Recommencer la partie
+              </button>
+            </div>
+          </div>`;
+      }
+
+      return `
+        <section class="max-w-5xl mx-auto px-3 sm:px-4 py-4 space-y-4">
+          <div class="flex flex-wrap gap-2">
+            ${tabs.map((t) => `
+              <button type="button" data-tab="${t.id}" class="gm-tab px-3.5 py-2 rounded-xl text-sm font-bold cursor-pointer ${activeTab === t.id ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-200'}">${t.label}</button>
+            `).join('')}
+          </div>
+          ${body}
+        </section>`;
+    }
+
+    // =========================================================================
+    // 5. ÉVÉNEMENTS, EXPORT GITHUB & ROUTAGE
+    // =========================================================================
+    function downloadGithubManifest() {
+      const lines = [
+        '# Survie en montagne — Structure GitHub Pages',
+        '# Placez ce fichier HTML renommé en index.html à la racine du dépôt.',
+        'survie-en-montagne/index.html',
+        ...SCALE_META.map((s) => `survie-en-montagne/${s.defaultPng.replace(/^\.\//, '')}`),
+        ...RESOURCE_SLOTS.map((r) => `survie-en-montagne/${r.defaultPng.replace(/^\.\//, '')}`)
+      ];
+      const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'github-structure-survie-en-montagne.txt';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Manifeste GitHub téléchargé.');
+    }
+
+    function bindEvents() {
+      document.getElementById('btn-toggle-fb')?.addEventListener('click', () => {
+        fbPanelOpen = !fbPanelOpen;
+        renderRoute();
+      });
+
+      document.getElementById('btn-save-fb')?.addEventListener('click', async () => {
+        const raw = (document.getElementById('fb-cfg-input')?.value || '').trim();
+        try {
+          JSON.parse(raw);
+          localStorage.setItem(FIREBASE_CFG_KEY, raw);
+          await initFirebaseIfConfigured();
+          showToast('Configuration Firebase enregistrée.');
+        } catch {
+          showToast('JSON Firebase invalide.');
+        }
+      });
+
+      document.querySelectorAll('.gm-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeTab = btn.getAttribute('data-tab');
+          renderRoute();
+        });
+      });
+
+      document.getElementById('btn-save-player-name')?.addEventListener('click', async (e) => {
+        const pid = e.currentTarget.getAttribute('data-pid');
+        const val = (document.getElementById('input-player-name')?.value || '').trim();
+        if (!val) {
+          showToast('Veuillez saisir un prénom.');
+          return;
+        }
+        gameState.players[pid].name = val;
+        deviceSession = { sessionId: gameState.gameSessionId, playerId: pid };
+        saveDeviceSession(deviceSession);
+        await persistGameState();
+        renderRoute();
+      });
+
+      document.querySelectorAll('[data-scale-player]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const pid = btn.getAttribute('data-scale-player');
+          const field = btn.getAttribute('data-scale-field');
+          const val = Number(btn.getAttribute('data-scale-val'));
+          gameState.players[pid][field] = val;
+          await persistGameState();
+          renderRoute();
+        });
+      });
+
+      document.querySelectorAll('[data-res-key]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const pid = btn.getAttribute('data-res-pid');
+          const key = btn.getAttribute('data-res-key');
+          const delta = Number(btn.getAttribute('data-delta'));
+          const cur = gameState.players[pid].inv[key] ?? 0;
+          gameState.players[pid].inv[key] = Math.max(0, cur + delta);
+          await persistGameState();
+          renderRoute();
+        });
+      });
+
+      document.getElementById('btn-gm-save-names')?.addEventListener('click', async () => {
+        document.querySelectorAll('[data-gm-name]').forEach((input) => {
+          const pid = input.getAttribute('data-gm-name');
+          gameState.players[pid].name = input.value.trim();
+        });
+        document.querySelectorAll('[data-gm-sac]').forEach((chk) => {
+          const pid = chk.getAttribute('data-gm-sac');
+          gameState.players[pid].sacBonus = chk.checked;
+        });
+        await persistGameState();
+        showToast('Prénoms et capacités mis à jour.');
+        renderRoute();
+      });
+
+      document.getElementById('btn-gm-save-pngs')?.addEventListener('click', async () => {
+        const nextPngs = loadPngAssets();
+        document.querySelectorAll('[data-scale-png]').forEach((input) => {
+          const k = input.getAttribute('data-scale-png');
+          nextPngs.scales[k] = input.value.trim();
+        });
+        document.querySelectorAll('[data-res-png]').forEach((input) => {
+          const k = input.getAttribute('data-res-png');
+          nextPngs.resources[k] = input.value.trim();
+        });
+        gameState.pngAssets = nextPngs;
+        savePngAssets(nextPngs);
+        await persistGameState();
+        showToast('PNG des échelles et ressources enregistrés.');
+        renderRoute();
+      });
+
+      document.getElementById('btn-gm-export-github')?.addEventListener('click', downloadGithubManifest);
+
+      document.getElementById('btn-gm-restart')?.addEventListener('click', async () => {
+        const nextSession = (gameState.gameSessionId || 1) + 1;
+        const preservedPngs = loadPngAssets();
+        gameState = createDefaultGameState(nextSession, preservedPngs);
+        deviceSession = { sessionId: nextSession, playerId: null };
+        saveDeviceSession(deviceSession);
+        await persistGameState();
+        activeTab = 'params';
+        showToast('Partie redémarrée : PNG conservés, liens réinitialisés.');
+        renderRoute();
+      });
+    }
+
+    function renderRoute() {
+      const route = (window.location.hash || '#index').replace(/^#/, '');
+      const root = document.getElementById('app-root');
+
+      if (route === 'index') {
+        root.innerHTML = renderIndex();
+      } else if (route === 'regles') {
+        root.innerHTML = `
+          <section class="max-w-4xl mx-auto px-4 py-6 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-2xl font-extrabold text-white">Règles du jeu</h2>
+              <a href="#index" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-bold text-white">Retour</a>
+            </div>
+            ${renderReglesChapters()}
+          </section>`;
+      } else if (['j1', 'j2', 'j3', 'j4'].includes(route)) {
+        if (deviceSession.sessionId === gameState.gameSessionId && gameState.players[route]?.name) {
+          deviceSession.playerId = route;
+          saveDeviceSession(deviceSession);
+        }
+        root.innerHTML = renderPlayerView(route);
+      } else if (route === 'gm') {
+        root.innerHTML = renderGameMasterView();
+      } else {
+        window.location.hash = '#index';
+        return;
+      }
+
+      bindEvents();
+    }
+
+    window.addEventListener('hashchange', () => {
+      activeTab = window.location.hash === '#gm' ? 'regles' : 'fiche';
+      renderRoute();
+    });
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      if (!window.location.hash) window.location.hash = '#index';
+      renderRoute();
+      await initFirebaseIfConfigured();
+    });
+  </script>
+</body>
+</html>
