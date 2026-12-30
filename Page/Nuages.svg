@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="sceneSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1408 768" width="1408" height="768" role="img" aria-label="Illustration vectorielle d'un lever de soleil sur des montagnes à facettes et des nuages">
+        <defs>
+          <linearGradient id="skyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#6b7ba6"/>
+            <stop offset="38%" stop-color="#9e7f98"/>
+            <stop offset="72%" stop-color="#df937a"/>
+            <stop offset="100%" stop-color="#f7be7c"/>
+          </linearGradient>
+          <radialGradient id="sunHalo" cx="50%" cy="62%" r="48%">
+            <stop offset="0%" stop-color="#fff9c4" stop-opacity="0.98"/>
+            <stop offset="26%" stop-color="#ffd57e" stop-opacity="0.85"/>
+            <stop offset="55%" stop-color="#f2996b" stop-opacity="0.42"/>
+            <stop offset="100%" stop-color="#8b7699" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="sunCore" cx="50%" cy="72%" r="60%">
+            <stop offset="0%" stop-color="#fffde0"/>
+            <stop offset="55%" stop-color="#ffe08a"/>
+            <stop offset="100%" stop-color="#f9a86c"/>
+          </radialGradient>
+          <linearGradient id="mtnDark" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#5d648a"/>
+            <stop offset="100%" stop-color="#3c4366"/>
+          </linearGradient>
+          <linearGradient id="mtnMid" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#8a7a96"/>
+            <stop offset="100%" stop-color="#5e5778"/>
+          </linearGradient>
+          <linearGradient id="mtnLitWarm" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#ffe099"/>
+            <stop offset="55%" stop-color="#f2a679"/>
+            <stop offset="100%" stop-color="#b86c67"/>
+          </linearGradient>
+          <linearGradient id="mtnLitShadow" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#d68c74"/>
+            <stop offset="100%" stop-color="#7c5263"/>
+          </linearGradient>
+          <linearGradient id="cloudWarmLit" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#ffe5a3"/>
+            <stop offset="60%" stop-color="#f8b684"/>
+            <stop offset="100%" stop-color="#e38f76"/>
+          </linearGradient>
+          <linearGradient id="cloudPeach" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#f7be8c"/>
+            <stop offset="100%" stop-color="#c97d7d"/>
+          </linearGradient>
+          <linearGradient id="cloudMauve" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#b58d9c"/>
+            <stop offset="100%" stop-color="#7c7394"/>
+          </linearGradient>
+          <linearGradient id="cloudCoolBottom" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#8b95b3"/>
+            <stop offset="100%" stop-color="#6d7c9e"/>
+          </linearGradient>
+          <clipPath id="upperClip">
+            <path d="M 0,0 L 1408,0 L 1408,525 C 1385,552 1345,552 1320,532 C 1295,558 1245,560 1212,535 C 1182,555 1138,548 1118,524 C 1090,542 1045,538 1024,515 C 996,530 960,524 940,502 C 914,518 872,516 850,496 C 818,505 768,500 735,486 C 715,478 692,478 672,482 C 640,498 595,505 562,494 C 535,515 495,522 465,505 C 438,528 395,532 368,512 C 338,535 292,538 264,518 C 234,544 184,546 154,524 C 124,552 72,558 42,536 C 24,548 10,552 0,550 Z"/>
+          </clipPath>
+        </defs>
+        <rect x="0" y="0" width="1408" height="768" fill="#ffffff"/>
+        <g clip-path="url(#upperClip)">
+          <rect x="0" y="0" width="1408" height="560" fill="url(#skyGrad)"/>
+          <circle cx="704" cy="330" r="360" fill="url(#sunHalo)"/>
+          <g opacity="0.24" fill="#ffe49e">
+            <polygon points="704,280 560,70 635,70"/>
+            <polygon points="704,280 655,60 715,60"/>
+            <polygon points="704,280 735,60 795,60"/>
+            <polygon points="704,280 815,70 890,70"/>
+            <polygon points="704,280 430,115 515,95"/>
+            <polygon points="704,280 935,95 1020,115"/>
+            <polygon points="704,280 330,190 410,150"/>
+            <polygon points="704,280 1040,150 1120,190"/>
+          </g>
+          <circle cx="704" cy="335" r="190" fill="#f7b278" opacity="0.28"/>
+          <circle cx="704" cy="335" r="145" fill="#ffd180" opacity="0.45"/>
+          <circle cx="704" cy="340" r="112" fill="url(#sunCore)"/>
+          <g fill="#a3869c" opacity="0.72">
+            <path d="M -20,210 C 10,110 110,95 142,165 C 175,135 230,155 245,205 L -20,235 Z"/>
+            <path d="M 1428,215 C 1390,115 1295,105 1260,175 C 1225,142 1175,165 1155,215 L 1428,240 Z"/>
+          </g>
+          <path d="M 185,180 C 215,130 278,128 302,165 C 325,75 435,58 462,145 C 495,125 538,142 552,175 L 635,185 L 635,205 L 185,205 Z" fill="url(#cloudPeach)"/>
+          <path d="M 1220,185 C 1190,135 1125,132 1098,170 C 1072,78 962,62 932,150 C 898,132 855,152 838,195 L 772,225 L 890,228 L 1220,210 Z" fill="url(#cloudPeach)"/>
+          <polygon points="0,255 82,195 160,265 0,320" fill="url(#mtnMid)"/>
+          <polygon points="1408,255 1322,192 1240,268 1408,325" fill="url(#mtnMid)"/>
+          <polygon points="365,380 482,255 595,375 704,335 815,375 948,258 1085,385 704,445" fill="url(#mtnMid)"/>
+          <polygon points="35,345 278,118 320,245 360,395 120,445" fill="url(#mtnDark)"/>
+          <polygon points="278,118 302,152 342,218 382,255 415,320 538,448 355,455 262,255" fill="url(#mtnLitWarm)"/>
+          <polygon points="1352,355 1125,135 1072,265 1018,415 1265,458" fill="url(#mtnDark)"/>
+          <polygon points="1125,135 1098,172 1052,238 1005,278 962,345 845,458 1035,465 1138,272" fill="url(#mtnLitWarm)"/>
+          <path d="M -20,395 C 35,345 110,365 145,415 C 185,380 250,400 285,445 C 335,415 415,435 455,475 C 515,435 595,445 645,480 C 685,440 735,440 775,478 C 835,438 925,445 975,482 C 1025,435 1115,425 1165,462 C 1225,412 1315,405 1428,448 L 1428,555 L -20,555 Z" fill="url(#cloudMauve)"/>
+          <path d="M -30,275 C 35,220 135,255 152,355 C 205,315 292,342 308,425 C 355,395 425,422 445,475 C 495,455 545,478 565,512 L 320,535 L -30,520 Z" fill="url(#cloudWarmLit)"/>
+          <path d="M 1438,245 C 1355,188 1245,225 1228,335 C 1172,295 1082,325 1068,415 C 1015,388 948,418 928,475 C 878,455 832,482 812,512 L 1085,540 L 1438,525 Z" fill="url(#cloudWarmLit)"/>
+          <path d="M 428,512 C 455,455 528,452 558,488 C 588,435 668,432 698,472 C 728,418 808,415 842,465 C 878,435 935,452 965,505 L 428,522 Z" fill="url(#cloudWarmLit)"/>
+          <g fill="url(#cloudCoolBottom)" opacity="0.92">
+            <path d="M -20,515 C 25,482 78,495 98,532 C 138,505 198,518 222,555 L -20,575 Z"/>
+            <path d="M 1428,508 C 1378,478 1322,492 1298,532 C 1255,505 1192,520 1168,558 L 1428,578 Z"/>
+          </g>
+        </g>
+      </svg>

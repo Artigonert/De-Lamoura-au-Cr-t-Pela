@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 1080" width="360" height="1080" fill="none">
+  <defs>
+    <linearGradient id="rockDarkL" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3c5268"/>
+      <stop offset="55%" stop-color="#28394c"/>
+      <stop offset="100%" stop-color="#192533"/>
+    </linearGradient>
+    <linearGradient id="rockWarmL" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#b99c7f"/>
+      <stop offset="100%" stop-color="#7c6e67"/>
+    </linearGradient>
+    <linearGradient id="snowL" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f7fbff"/>
+      <stop offset="100%" stop-color="#c9dced"/>
+    </linearGradient>
+    <linearGradient id="pineDarkL" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2f6653"/>
+      <stop offset="100%" stop-color="#17382f"/>
+    </linearGradient>
+    <linearGradient id="mistFadeL" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#eef4f9" stop-opacity="0.95"/>
+      <stop offset="65%" stop-color="#eef4f9" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#eef4f9" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Falaise gauche principale -->
+  <path d="M0 155 L64 210 L92 285 L128 360 L158 430 L195 520 L226 575 L198 665 L235 765 L278 885 L312 1080 L0 1080 Z" fill="url(#rockDarkL)"/>
+
+  <!-- Facettes rocheuses chaudes / éclairées -->
+  <path d="M0 190 L52 245 L75 335 L112 420 L92 505 L138 595 L115 730 L165 895 L190 1080 L0 1080 Z" fill="#213142" opacity="0.65"/>
+  <path d="M128 360 L158 430 L195 520 L226 575 L178 585 L145 480 Z" fill="url(#rockWarmL)" opacity="0.72"/>
+  <path d="M198 665 L235 765 L278 885 L312 1080 L238 1080 L205 840 Z" fill="#4f6478" opacity="0.55"/>
+
+  <!-- Neige sur les corniches -->
+  <path d="M0 155 L64 210 L92 285 L68 278 L34 225 L0 205 Z" fill="url(#snowL)"/>
+  <path d="M128 360 L168 415 L226 575 L196 582 L152 465 L108 422 Z" fill="url(#snowL)"/>
+  <path d="M62 518 L128 548 L198 665 L162 670 L108 588 L46 565 Z" fill="url(#snowL)"/>
+  <path d="M40 815 L115 848 L188 948 L146 955 L92 882 L22 855 Z" fill="url(#snowL)" opacity="0.9"/>
+
+  <!-- Sapins sur les paliers -->
+  <g fill="url(#pineDarkL)">
+    <!-- Haut -->
+    <polygon points="48,305 26,355 70,355"/>
+    <polygon points="48,332 20,392 76,392"/>
+    <polygon points="48,365 16,432 80,432"/>
+    <polygon points="96,355 78,398 114,398"/>
+    <polygon points="96,380 73,430 119,430"/>
+    <!-- Milieu -->
+    <polygon points="56,612 30,672 82,672"/>
+    <polygon points="56,645 22,718 90,718"/>
+    <polygon points="56,684 16,766 96,766"/>
+    <polygon points="122,682 100,730 144,730"/>
+    <polygon points="122,708 94,768 150,768"/>
+    <!-- Bas -->
+    <polygon points="42,882 14,948 70,948"/>
+    <polygon points="42,918 6,998 78,998"/>
+  </g>
+
+  <!-- Corde d'escalade (point d'ancrage en haut, passe par le grimpeur et descend jusqu'en bas) -->
+  <line x1="184" y1="538" x2="210" y2="635" stroke="#182028" stroke-width="4.2" stroke-linecap="round"/>
+  <line x1="210" y1="635" x2="296" y2="1080" stroke="#182028" stroke-width="4.2" stroke-linecap="round"/>
+
+  <!-- Escaladeur -->
+  <g id="climber">
+    <!-- Casque -->
+    <path d="M236 626 C236 613 256 612 260 625 Z" fill="#d8a35d"/>
+    <!-- Tête -->
+    <circle cx="247" cy="632" r="8.5" fill="#e5b992"/>
+    <!-- Sac à dos -->
+    <path d="M254 636 L276 642 L273 678 L252 674 Z" fill="#3a4a58"/>
+    <!-- Torse -->
+    <path d="M236 638 L258 640 L255 679 L229 676 Z" fill="#4e6b7c"/>
+    <!-- Bras avant (tient la corde) -->
+    <path d="M235 645 L212 622 L206 628 L228 655 Z" fill="#4e6b7c"/>
+    <!-- Bras arrière -->
+    <path d="M242 652 L214 656 L215 664 L245 662 Z" fill="#3b5361"/>
+    <!-- Harnais -->
+    <rect x="229" y="672" width="28" height="12" rx="3" fill="#232c35"/>
+    <!-- Jambe avant (repliée) -->
+    <path d="M233 681 L202 702 L207 732 L216 731 L214 708 L242 691 Z" fill="#27313b"/>
+    <!-- Jambe arrière -->
+    <path d="M247 683 L252 728 L234 745 L240 752 L262 732 L258 683 Z" fill="#1d242c"/>
+    <!-- Chaussures -->
+    <path d="M204 731 L221 731 L222 738 L201 739 Z" fill="#b85b35"/>
+    <path d="M231 747 L244 756 L240 762 L226 753 Z" fill="#b85b35"/>
+  </g>
+
+  <!-- Fondu brumeux en haut pour disparaître dans les nuages -->
+  <rect x="0" y="0" width="360" height="240" fill="url(#mistFadeL)"/>
+</svg>

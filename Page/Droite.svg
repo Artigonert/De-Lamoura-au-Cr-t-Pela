@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 1080" width="360" height="1080" fill="none">
+  <defs>
+    <linearGradient id="rockDarkR" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3c5268"/>
+      <stop offset="55%" stop-color="#28394c"/>
+      <stop offset="100%" stop-color="#192533"/>
+    </linearGradient>
+    <linearGradient id="rockWarmR" x1="1" y1="0" x2="0" y2="0">
+      <stop offset="0%" stop-color="#b99c7f"/>
+      <stop offset="100%" stop-color="#7c6e67"/>
+    </linearGradient>
+    <linearGradient id="snowR" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f7fbff"/>
+      <stop offset="100%" stop-color="#c9dced"/>
+    </linearGradient>
+    <linearGradient id="pineDarkR" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2f6653"/>
+      <stop offset="100%" stop-color="#17382f"/>
+    </linearGradient>
+    <linearGradient id="mistFadeR" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#eef4f9" stop-opacity="0.95"/>
+      <stop offset="65%" stop-color="#eef4f9" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#eef4f9" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Falaise droite principale -->
+  <path d="M360 140 L292 215 L268 310 L232 395 L202 475 L155 565 L134 655 L176 740 L132 855 L92 1080 L360 1080 Z" fill="url(#rockDarkR)"/>
+
+  <!-- Facettes rocheuses -->
+  <path d="M360 185 L308 255 L284 355 L246 465 L262 595 L212 775 L174 1080 L360 1080 Z" fill="#213142" opacity="0.65"/>
+  <path d="M232 395 L202 475 L155 565 L134 655 L186 645 L218 525 Z" fill="url(#rockWarmR)" opacity="0.72"/>
+  <path d="M176 740 L132 855 L92 1080 L165 1080 L198 860 Z" fill="#4f6478" opacity="0.55"/>
+
+  <!-- Neige sur les corniches -->
+  <path d="M360 140 L292 215 L268 310 L296 298 L330 232 L360 202 Z" fill="url(#snowR)"/>
+  <path d="M232 395 L186 465 L134 655 L172 652 L212 515 L256 445 Z" fill="url(#snowR)"/>
+  <path d="M308 605 L232 642 L176 740 L214 742 L265 672 L332 642 Z" fill="url(#snowR)"/>
+  <path d="M326 855 L248 892 L182 995 L224 998 L276 924 L344 892 Z" fill="url(#snowR)" opacity="0.9"/>
+
+  <!-- Sapins sur les paliers -->
+  <g fill="url(#pineDarkR)">
+    <!-- Haut -->
+    <polygon points="312,330 290,382 334,382"/>
+    <polygon points="312,360 284,422 340,422"/>
+    <polygon points="268,395 250,438 286,438"/>
+    <polygon points="268,420 245,472 291,472"/>
+    <!-- Milieu -->
+    <polygon points="304,675 278,738 330,738"/>
+    <polygon points="304,710 270,785 338,785"/>
+    <polygon points="304,752 264,838 344,838"/>
+    <polygon points="244,742 222,792 266,792"/>
+    <polygon points="244,770 216,832 272,832"/>
+    <!-- Bas -->
+    <polygon points="318,912 290,982 346,982"/>
+    <polygon points="318,950 282,1035 354,1035"/>
+  </g>
+
+  <!-- Fondu brumeux en haut pour disparaître dans les nuages -->
+  <rect x="0" y="0" width="360" height="240" fill="url(#mistFadeR)"/>
+</svg>
